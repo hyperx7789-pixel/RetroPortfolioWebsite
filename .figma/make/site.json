@@ -1,7 +1,8 @@
 {
-  "description": "Explore CS student Prakhar Tyagi’s retro-inspired portfolio, featuring an interactive computer-screen intro, animated sections, and arcade-style project cards.",
+  "title": "TYAGI.OS — Prakhar Tyagi",
+  "description": "Prakhar Tyagi — CS student, builder, and breaker. Explore TYAGI.OS: an interactive retro portfolio with a live terminal, project deck, and more.",
   "robots": {
-    "index": false
+    "index": true
   },
   "accessibility": {
     "addBypassLinks": false,

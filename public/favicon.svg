@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges">
+  <!-- Background -->
+  <rect width="32" height="32" rx="4" fill="#15110e"/>
+  <!-- Outer border -->
+  <rect x="1" y="1" width="30" height="30" rx="3" fill="none" stroke="#51402c" stroke-width="1"/>
+
+  <!-- Dice hexagon body (pixel-art style) -->
+  <!-- Top face of isometric die -->
+  <polygon points="16,4 26,9 26,21 16,26 6,21 6,9" fill="#2c2216" stroke="#e8b974" stroke-width="1.2"/>
+
+  <!-- Dot pattern for face "5" -->
+  <!-- top-left -->
+  <rect x="10" y="11" width="2.5" height="2.5" rx="0.5" fill="#e8b974"/>
+  <!-- top-right -->
+  <rect x="19.5" y="11" width="2.5" height="2.5" rx="0.5" fill="#e8b974"/>
+  <!-- center -->
+  <rect x="14.75" y="14.75" width="2.5" height="2.5" rx="0.5" fill="#e8b974"/>
+  <!-- bottom-left -->
+  <rect x="10" y="18.5" width="2.5" height="2.5" rx="0.5" fill="#e8b974"/>
+  <!-- bottom-right -->
+  <rect x="19.5" y="18.5" width="2.5" height="2.5" rx="0.5" fill="#e8b974"/>
+
+  <!-- Corner accent marks -->
+  <path d="M2 2 h3 M2 2 v3" stroke="#e8b974" stroke-width="1" fill="none" opacity="0.6"/>
+  <path d="M30 2 h-3 M30 2 v3" stroke="#e8b974" stroke-width="1" fill="none" opacity="0.6"/>
+  <path d="M2 30 h3 M2 30 v-3" stroke="#e8b974" stroke-width="1" fill="none" opacity="0.6"/>
+  <path d="M30 30 h-3 M30 30 v-3" stroke="#e8b974" stroke-width="1" fill="none" opacity="0.6"/>
+</svg>
