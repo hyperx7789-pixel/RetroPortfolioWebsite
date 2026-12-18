@@ -1,9 +1,51 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Pixelify+Sans:wght@400;500;600;700&display=swap');
 @import 'tailwindcss';
+
+@theme {
+  --font-mono: 'IBM Plex Mono', monospace;
+  --font-pixel: 'Pixelify Sans', monospace;
+  --color-ink: #15110e;
+  --color-panel: #1e1812;
+  --color-edge: #51402c;
+  --color-paper: #f6e8d0;
+  --color-muted: #c3af94;
+  --color-gold: #e8b974;
+  --color-signal: #bad688;
+  --animate-arrive: arrive 650ms cubic-bezier(.16, 1, .3, 1) both;
+  --animate-boot: boot 430ms steps(12, end) both;
+  --animate-tunnel: tunnel 920ms cubic-bezier(.65, 0, .2, 1) both;
+}
+
+@keyframes arrive {
+  from { opacity: .44; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes boot {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+}
+
+@keyframes tunnel {
+  0% { left: var(--crt-x); top: var(--crt-y); width: var(--crt-w); height: var(--crt-h); opacity: .1; border-radius: 12px; }
+  49% { left: 0; top: 0; width: 100vw; height: 100dvh; opacity: 1; border-radius: 0; }
+  100% { left: 0; top: 0; width: 100vw; height: 100dvh; opacity: 0; border-radius: 0; }
+}
 
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-ink);
+    background-image: radial-gradient(ellipse at 48% 16%, #37271995, transparent 62%), radial-gradient(#c0965826 .7px, transparent .7px);
+    background-size: 100% 850px, 5px 5px;
+    background-repeat: no-repeat, repeat;
+    color: var(--color-paper);
+    font-family: var(--font-mono);
   }
 
   :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
@@ -12,6 +54,8 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+
     *,
     *::before,
     *::after {
