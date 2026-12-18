@@ -87,21 +87,19 @@ function PixelArt({ project }: { project: Project }) {
 
 function App() {
   const [active, setActive] = useState('terminal')
-  const [booted, setBooted] = useState(false)
   const [powered, setPowered] = useState(true)
   const [showBoot, setShowBoot] = useState(true)
   const [command, setCommand] = useState('')
   const [logs, setLogs] = useState<string[]>([])
-  const [flash, setFlash] = useState<DOMRect | null>(null)
   const [selected, setSelected] = useState<Project | null>(null)
   const [firstCard, setFirstCard] = useState(0)
   const [edges, setEdges] = useState({ start: true, end: false })
   const input = useRef<HTMLInputElement>(null)
-  const screen = useRef<HTMLDivElement>(null)
+  const stage = useRef<HTMLElement>(null)
+  const monitor = useRef<HTMLDivElement>(null)
   const output = useRef<HTMLDivElement>(null)
   const deck = useRef<HTMLDivElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
-  const transitionTimer = useRef<number | undefined>(undefined)
   const navLock = useRef(0)
 
   useEffect(() => {
@@ -122,12 +120,33 @@ function App() {
       const current = [...sections].reverse().find(({ id }) => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) <= offset)
       setActive(current?.id ?? 'terminal')
     }
-    window.addEventListener('scroll', syncNav, { passive: true })
-    syncNav()
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    let frame = 0
+    const update = () => {
+      frame = 0
+      if (stage.current && monitor.current) {
+        const top = parseFloat(getComputedStyle(stage.current).scrollMarginTop)
+        const distance = top - stage.current.getBoundingClientRect().top
+        const progress = motion.matches ? 0 : Math.max(0, Math.min(1, distance / (window.innerHeight * .38)))
+        const eased = progress * progress * (3 - 2 * progress)
+        monitor.current.style.setProperty('--crt-scale', String(1 - eased * .76))
+        monitor.current.style.setProperty('--crt-lift', `${-eased * 11}svh`)
+      }
+      syncNav()
+    }
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(update)
+    }
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+    motion.addEventListener('change', schedule)
+    update()
     return () => {
       observer.disconnect()
-      window.removeEventListener('scroll', syncNav)
-      window.clearTimeout(transitionTimer.current)
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+      motion.removeEventListener('change', schedule)
+      window.cancelAnimationFrame(frame)
     }
   }, [])
 
@@ -154,23 +173,12 @@ function App() {
     window.history.replaceState(null, '', `#${id}`)
     target.focus({ preventScroll: true })
     target.scrollIntoView({ block: 'start' })
-    setActive(id)
+    setActive(id === 'portfolio' ? 'terminal' : id)
   }
 
   function launch() {
-    setBooted(true)
     setPowered(true)
-    if (!screen.current || matchMedia('(prefers-reduced-motion: reduce)').matches || booted) {
-      go('player')
-      return
-    }
-    if (transitionTimer.current !== undefined) return
-    setFlash(screen.current.getBoundingClientRect())
-    window.setTimeout(() => go('player'), 260)
-    transitionTimer.current = window.setTimeout(() => {
-      setFlash(null)
-      transitionTimer.current = undefined
-    }, 920)
+    go('portfolio')
   }
 
   function execute(event: FormEvent<HTMLFormElement>) {
@@ -193,7 +201,7 @@ function App() {
       whoami: 'Prakhar Tyagi / Computer Science student / Player 01',
       ls: 'projects/   about/   contact/',
       roll: `You rolled a ${Math.floor(Math.random() * 20) + 1} on a d20.`,
-      start: 'Launching player profile…',
+      start: 'Opening the portfolio…',
       projects: 'Opening the project deck…',
       about: 'Opening the player profile…',
       contact: 'Opening the contact channel…',
@@ -236,27 +244,23 @@ function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-[5.2%]">
-        <section id="terminal" tabIndex={-1} className="scroll-mt-32 pt-6 outline-none md:scroll-mt-[73px]">
-          <div className="flex items-center gap-3 text-sm tracking-[.13em] text-muted"><span className="text-gold">01 / BOOT SEQUENCE</span><span className="h-px flex-1 bg-edge" /><span className="hidden sm:inline">EST. 2008 <span className="pl-2 text-gold">✦</span></span></div>
-          <div className="grid items-center gap-6 py-7 lg:grid-cols-[.84fr_2.36fr_.92fr] lg:gap-6 xl:gap-9 xl:py-8">
-            <div className="animate-arrive">
-              <div className="mb-4 flex items-center gap-2 text-gold"><span className="text-lg leading-none">✦</span><span className={kicker}>Player 01</span></div>
-              <h1 className={`${title} text-[clamp(2.9rem,4vw,3.75rem)]`}>PRAKHAR<br className="hidden lg:block" /> TYAGI<span className="text-gold">.</span></h1>
-              <div className="my-5 h-px w-12 bg-gold/65" />
-              <p className="text-sm uppercase leading-relaxed tracking-[.09em] text-gold">Computer Science<br className="hidden lg:block" /> Student</p>
-              <p className="mt-3 max-w-[23ch] text-sm leading-relaxed text-muted">Building things. Breaking things. Leveling up.</p>
-            </div>
-
-            <div className="relative animate-arrive [animation-delay:100ms]">
+      <main className="mx-auto max-w-[1440px] px-4 [--mast:112px] sm:px-8 md:[--mast:73px] lg:px-[5.2%]">
+        <section ref={stage} id="terminal" aria-label="Boot terminal" tabIndex={-1} className="scroll-mt-[var(--mast)] outline-none motion-safe:pb-[38svh]">
+          <div className="top-[var(--mast)] flex min-h-[calc(100svh-var(--mast))] flex-col justify-between gap-3 pt-4 pb-2 motion-safe:sticky sm:pt-5">
+            <div className="flex items-center gap-3 text-sm tracking-[.13em] text-muted"><span className="text-gold">01 / BOOT SEQUENCE</span><span className="h-px flex-1 bg-edge" /><span className="hidden sm:inline">EST. 2008 <span className="pl-2 text-gold">✦</span></span></div>
+            <div ref={monitor} className="relative mx-auto w-full max-w-[1120px] origin-center motion-safe:transform-[translateY(var(--crt-lift,0px))_scale(var(--crt-scale,1))] motion-safe:will-change-transform">
               <div className="relative rounded-[22px] border border-[#a18b64] bg-[linear-gradient(155deg,#82765a_0%,#675b42_31%,#504632_69%,#3a3123_100%)] p-3 pb-1 shadow-[inset_0_2px_1px_#f9df9d5c,inset_0_-4px_4px_#201912,0_17px_28px_#0009] sm:p-[17px] sm:pb-1">
                 <div className="rounded-[16px] border border-[#30271a] bg-[#3d3425] p-[8px] shadow-[inset_0_3px_9px_#161009,0_1px_0_#b39b69] sm:p-[12px]">
-                  <div ref={screen} className="relative flex h-[274px] min-w-0 flex-col overflow-hidden rounded-[11px] border border-black bg-[#12180f] font-mono text-sm text-signal shadow-[inset_0_0_25px_#000] sm:h-[288px]">
+                  <div className="relative flex h-[clamp(224px,calc(100svh-var(--mast)-211px),760px)] min-w-0 flex-col overflow-hidden rounded-[11px] border border-black bg-[#12180f] font-mono text-sm text-signal shadow-[inset_0_0_25px_#000] sm:h-[clamp(224px,calc(100svh-var(--mast)-226px),760px)] sm:text-base">
                     <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 bg-[radial-gradient(ellipse_at_center,transparent_34%,#0507039e_100%),repeating-linear-gradient(transparent_0px,transparent_2px,#0004_3px,#0004_4px)]" />
                     {powered ? <>
-                      <div className="relative z-[11] mx-4 mt-3 flex items-center justify-between gap-2 border-b border-[#536344] pb-2 text-sm text-[#c8d99c] sm:mx-5"><span>TYAGI BIOS v2.008</span><span className="hidden sm:inline">DISPLAY: 01</span><span className="sm:hidden" aria-hidden="true">01</span></div>
-                      <div ref={output} className="relative z-[11] mx-4 min-h-0 flex-1 overflow-y-auto pt-3 [scrollbar-width:thin] sm:mx-5" role="log" aria-label="Terminal output">
-                        {showBoot && <><div className="space-y-1">
+                      <div className="relative z-[11] mx-4 mt-3 flex items-center justify-between gap-2 border-b border-[#536344] pb-2 text-sm text-[#c8d99c] sm:mx-8 sm:mt-5"><span>TYAGI BIOS v2.008</span><span className="hidden sm:inline">DISPLAY: 01</span><span className="sm:hidden" aria-hidden="true">01</span></div>
+                      <div aria-hidden="true" className="pointer-events-none absolute right-[9%] bottom-[16%] hidden text-[#354729] lg:block"><Icon name="dice" size={192} /></div>
+                      <div ref={output} className="relative z-[11] mx-4 min-h-0 flex-1 overflow-y-auto pt-3 [scrollbar-width:thin] sm:mx-8 sm:pt-6" role="log" aria-label="Terminal output">
+                        {showBoot && <><div className="mb-5 [@media(max-height:650px)]:hidden sm:mb-7">
+                          <p className="font-pixel text-[clamp(2.8rem,8vw,6.25rem)] leading-none tracking-tight text-signal [text-shadow:0_0_24px_#bad68855]">TYAGI.OS</p>
+                          <p className="mt-1 text-sm tracking-wide text-[#d1dfa9]">PRAKHAR TYAGI / PERSONAL TERMINAL</p>
+                        </div><div className="space-y-1">
                           <p className="animate-boot">[ <span className="text-paper">OK</span> ] Initializing system<span className="text-muted">...</span></p>
                           <p className="animate-boot [animation-delay:150ms]">[ <span className="text-paper">OK</span> ] Loading player profile<span className="text-muted">...</span></p>
                           <p className="animate-boot [animation-delay:300ms]">[ <span className="text-paper">OK</span> ] Mounting project deck<span className="text-muted">...</span></p>
@@ -265,7 +269,7 @@ function App() {
                         <p className="mb-1 text-[#b5c58e]">Type <button type="button" onClick={() => { run('help'); input.current?.focus() }} className="min-h-11 cursor-pointer px-1 font-bold text-[#e0ebc6] underline underline-offset-2">help</button> for available commands.</p></>}
                         {logs.map((line, i) => <p className="break-words" key={i}>{line}</p>)}
                       </div>
-                      <form onSubmit={execute} className="relative z-[11] mx-4 mb-3 flex min-h-11 items-center gap-2 border-t border-[#536344] sm:mx-5">
+                      <form onSubmit={execute} className="relative z-[11] mx-4 mb-3 flex min-h-11 items-center gap-2 border-t border-[#536344] sm:mx-8">
                         <label htmlFor="command" className="shrink-0 font-bold">guest@tyagi:~$</label>
                         <input ref={input} id="command" aria-label="Terminal command" value={command} onChange={e => setCommand(e.target.value)} placeholder="▌" className="min-h-11 w-full min-w-0 bg-transparent px-1 text-[#e1efb8] placeholder:text-signal" autoComplete="off" autoCapitalize="none" spellCheck={false} />
                         <button type="submit" aria-label="Run command" className="grid min-h-11 min-w-11 cursor-pointer place-items-center text-signal hover:bg-signal/15"><Icon name="right" size={16} /></button>
@@ -282,19 +286,28 @@ function App() {
               <div aria-hidden="true" className="mx-auto h-[11px] w-[62%] rounded-b-2xl border-x border-b border-[#716048] bg-[linear-gradient(#241e16,#574830)] shadow-[0_6px_12px_#000a]" />
             </div>
 
-            <aside aria-label="Quest log" className="relative animate-arrive border border-edge bg-panel p-4 [animation-delay:190ms] xl:p-5">
+            <a href="#portfolio" onClick={event => { event.preventDefault(); launch() }} className="mx-auto flex min-h-11 items-center justify-center gap-3 px-3 text-center text-sm uppercase tracking-[.12em] text-gold hover:text-paper"><Icon name="down" size={17} /> Scroll to enter portfolio</a>
+          </div>
+        </section>
+
+        <section id="portfolio" tabIndex={-1} data-reveal className="group relative z-[12] scroll-mt-[var(--mast)] border-t border-edge bg-ink py-8 outline-none motion-safe:-mt-[19svh] sm:py-12">
+          <div className="grid items-end gap-7 group-data-[in-view]:animate-arrive md:grid-cols-[1.4fr_1fr] md:gap-12">
+            <div>
+              <p className={kicker}>✦ / Player 01</p>
+              <h1 className={`${title} mt-3 text-[clamp(3rem,7vw,6.5rem)]`}>PRAKHAR TYAGI<span className="text-gold">.</span></h1>
+              <p className="mt-4 text-sm uppercase tracking-[.09em] text-gold">Computer Science Student</p>
+              <p className="mt-2 text-sm leading-relaxed text-muted">Building things. Breaking things. Leveling up.</p>
+            </div>
+            <aside aria-label="Quest log" className="relative border border-edge bg-panel p-4 sm:p-5">
               <span aria-hidden="true" className="absolute -top-px -left-px size-3 border-t border-l border-gold" /><span aria-hidden="true" className="absolute -right-px -bottom-px size-3 border-r border-b border-gold" />
-              <h2 className="flex items-center gap-2 border-b border-edge pb-3 font-pixel text-[1.6rem] leading-none text-gold"><Icon name="sword" size={19} /> Quest Log</h2>
-              <p className="mt-4 text-sm uppercase tracking-widest text-gold">Main quest</p>
-              <p className="mt-2 text-lg leading-tight text-paper">Explore the portfolio</p>
-              <p className="mt-2.5 text-sm leading-relaxed text-muted">Boot the system or scroll to discover what’s in the inventory.</p>
-              <button onClick={launch} className={`${button} mt-4 w-full justify-between border-gold bg-gold px-3 font-bold text-ink hover:bg-paper`} type="button"><span>{booted ? 'Player profile' : 'Launch OS'}</span><Icon name="right" size={16} /></button>
-              <a href="#projects" onClick={event => { event.preventDefault(); go('projects') }} className="mt-1 flex min-h-11 items-center justify-center gap-2 text-sm text-muted hover:text-gold"><Icon name="down" size={14} /> Skip to projects</a>
+              <h2 className="flex items-center gap-2 font-pixel text-[1.6rem] leading-none text-gold"><Icon name="sword" size={19} /> Quest Log</h2>
+              <p className="mt-2 text-sm leading-relaxed text-muted">Explore the builds and side quests in the project deck.</p>
+              <a href="#projects" onClick={event => { event.preventDefault(); go('projects') }} className="inline-flex min-h-11 items-center gap-2 text-sm text-gold hover:text-paper">Open inventory <Icon name="right" size={16} /></a>
             </aside>
           </div>
         </section>
 
-        <section id="projects" tabIndex={-1} className="scroll-mt-32 border-t border-edge pt-6 pb-10 outline-none md:scroll-mt-[73px]">
+        <section id="projects" tabIndex={-1} className="relative z-[12] scroll-mt-32 border-t border-edge bg-ink pt-6 pb-10 outline-none md:scroll-mt-[73px]">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
             <div>
               <div className={kicker}>02 / Inventory</div>
@@ -336,7 +349,6 @@ function App() {
         </section>
       </main>
       <footer className="border-t border-edge text-sm text-muted"><div className="mx-auto flex max-w-[1440px] flex-wrap justify-between gap-3 px-4 py-5 sm:px-8 lg:px-[5.2%]"><span>© {new Date().getFullYear()} PRAKHAR TYAGI</span><span className="text-gold">TYAGI.OS <span aria-hidden="true">✦</span> v2.008</span></div></footer>
-      {flash && <div aria-hidden="true" className="pointer-events-none fixed z-40 animate-tunnel bg-[#13190e] shadow-[inset_0_0_60px_#bfda8299,0_0_40px_#bfda8255] [background-image:repeating-linear-gradient(transparent_0px,transparent_3px,#0006_4px,#0006_5px)]" style={{ '--crt-x': `${flash.left}px`, '--crt-y': `${flash.top}px`, '--crt-w': `${flash.width}px`, '--crt-h': `${flash.height}px` } as CSSProperties} />}
       <dialog ref={dialog} aria-labelledby="project-title" onClose={() => setSelected(null)} onClick={e => { if (e.target === e.currentTarget) dialog.current?.close() }} className="m-auto max-h-[90dvh] w-[min(90vw,460px)] overflow-auto border border-gold bg-panel p-0 text-paper shadow-[0_0_50px_#000b] backdrop:bg-black/75">
         {selected && <div className="p-5"><div className="mb-3 flex items-center justify-between gap-3"><span className={kicker}>{selected.rarity} / {selected.kind}</span><button type="button" className={`${button} w-11 px-0`} aria-label="Close project details" onClick={() => dialog.current?.close()} autoFocus><Icon name="close" size={18} /></button></div><div className="aspect-[1.82] border border-edge"><PixelArt project={selected} /></div><h2 id="project-title" className="mt-4 font-pixel text-4xl">{selected.title}</h2><p className="mt-2 leading-relaxed text-muted">{selected.detail}</p>{selected.repo ? <a href={selected.repo} target="_blank" rel="noreferrer" className={`${button} mt-5`}>View GitHub repo <Icon name="external" size={17} /></a> : <p className="mt-5 border-t border-edge pt-4 text-sm text-gold">GITHUB REPO / COMING SOON</p>}</div>}
       </dialog>
